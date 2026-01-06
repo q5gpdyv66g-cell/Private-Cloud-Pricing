@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Private Cloud Pricing (Dropdown Model)</title>
+  <style>
+    :root { --bg:#0b1220; --card:#111a2e; --muted:#93a4c7; --text:#eaf0ff; --line:#223155; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+           background: radial-gradient(1200px 800px at 30% 10%, #15264a, var(--bg));
+           color: var(--text); }
+    .wrap { max-width: 1100px; margin: 28px auto; padding: 0 16px; }
+    header { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    h1 { margin:0; font-size: 22px; letter-spacing: .2px; }
+    .subtitle { color: var(--muted); margin-top:6px; font-size: 13px; }
+    .grid { display:grid; grid-template-columns: 1.2fr .8fr; gap:16px; margin-top:16px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: rgba(17,26,46,.82); border: 1px solid rgba(34,49,85,.9);
+            border-radius: 14px; padding: 16px; box-shadow: 0 10px 35px rgba(0,0,0,.25); }
+    .card h2 { margin:0 0 10px; font-size: 15px; color:#cfe0ff; }
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin: 10px 0; }
+    @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+    label { display:block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    select, input[type="number"] {
+      width:100%; padding: 10px 10px; border-radius: 10px; border: 1px solid var(--line);
+      background: rgba(6,10,20,.45); color: var(--text); outline:none;
+    }
+    input[type="checkbox"] { transform: scale(1.05); }
+    .addons { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top: 8px; }
+    @media (max-width: 560px) { .addons { grid-template-columns: 1fr; } }
+    .addonItem { display:flex; gap:10px; align-items:flex-start; padding: 10px;
+                 border: 1px solid rgba(34,49,85,.7); border-radius: 12px;
+                 background: rgba(6,10,20,.25); }
+    .addonItem small { display:block; color: var(--muted); margin-top: 2px; }
+    .summaryBox { position: sticky; top: 14px; }
+    .big { font-size: 28px; margin: 0; }
+    .pill { display:inline-block; padding: 6px 10px; border: 1px solid rgba(34,49,85,.9);
+            border-radius: 999px; font-size: 12px; color: #cfe0ff; background: rgba(6,10,20,.35); }
+    .line { border-top: 1px solid rgba(34,49,85,.8); margin: 12px 0; }
+    .kv { display:flex; justify-content:space-between; gap:10px; color:#d9e5ff; margin: 6px 0; font-size: 13px; }
+    .kv span:last-child { color:#ffffff; }
+    .muted { color: var(--muted); font-size: 12px; line-height: 1.35; }
+    button {
+      width:100%; margin-top: 12px; padding: 11px 12px; border:0; border-radius: 12px;
+      background: linear-gradient(135deg, #3a7cff, #7c3aed);
+      color:white; font-weight: 700; cursor:pointer;
+      box-shadow: 0 10px 25px rgba(58,124,255,.25);
+    }
+    .note { margin-top:10px; font-size: 11px; color: var(--muted); }
+    .footer { margin-top: 14px; font-size: 11px; color: var(--muted); }
+    code { color:#d3e2ff; }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Private Cloud Pricing</h1>
+      <div class="subtitle">Dropdown-based pricing model (bundles + overage + SLA + add-ons)</div>
+    </div>
+    <div class="pill" id="currencyPill">Currency: EUR (€)</div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: CONFIG -->
+    <div class="card">
+      <h2>Configure your private cloud</h2>
+
+      <div class="row">
+        <div>
+          <label for="package">Package</label>
+          <select id="package"></select>
+        </div>
+        <div>
+          <label for="bundle">Bundle (base nodes + base storage)</label>
+          <select id="bundle"></select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="extraNodes">Extra nodes (overage)</label>
+          <input id="extraNodes" type="number" min="0" value="0" />
+        </div>
+        <div>
+          <label for="sla">Support / SLA</label>
+          <select id="sla"></select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="storageTier">Storage tier</label>
+          <select id="storageTier"></select>
+        </div>
+        <div>
+          <label for="storageTB">Total storage needed (TB)</label>
+          <input id="storageTB" type="number" min="0" step="1" value="10" />
+        </div>
+      </div>
+
+      <div class="line"></div>
+
+      <h2>Add-ons</h2>
+      <div class="addons" id="addons"></div>
+
+      <div class="footer">
+        Tip: edit the <code>PRICING</code> object in the script to match your business (EUR/PKR/USD, margins, etc.).
+      </div>
+    </div>
+
+    <!-- RIGHT: SUMMARY -->
+    <div class="card summaryBox">
+      <h2>Estimated price</h2>
+      <p class="big" id="monthlyTotal">€0 / month</p>
+      <div class="muted" id="monthlyHint">Calculated from package + bundle + SLA + storage + add-ons</div>
+
+      <div class="line"></div>
+
+      <div class="kv"><span>One-time onboarding</span><span id="onboardingFee">€0</span></div>
+      <div class="kv"><span>Base bundle (monthly)</span><span id="baseBundle">€0</span></div>
+      <div class="kv"><span>Extra nodes (monthly)</span><span id="nodesFee">€0</span></div>
+      <div class="kv"><span>Storage overage (monthly)</span><span id="storageFee">€0</span></div>
+      <div class="kv"><span>SLA multiplier</span><span id="slaMult">×1.00</span></div>
+      <div class="kv"><span>Add-ons (monthly)</span><span id="addonsFee">€0</span></div>
+
+      <div class="line"></div>
+
+      <div class="muted">
+        Assumptions: bundle includes base nodes + base TB; any TB above base is charged per TB/month by tier.
+        Taxes/VAT not included.
+      </div>
+
+      <button id="copyQuote">Copy quote summary</button>
+      <div class="note" id="copied"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ========= EDIT THESE NUMBERS TO MATCH YOUR BUSINESS =========
+  const PRICING = {
+    currency: { code: "EUR", symbol: "€" },
+
+    packages: [
+      { id: "build",  name: "Build-only",   onboarding: 6500, baseMonthly: 0.0 },
+      { id: "co",     name: "Co-managed",   onboarding: 3500, baseMonthly: 1.0 },
+      { id: "full",   name: "Fully managed",onboarding: 2500, baseMonthly: 1.25 }
+    ],
+    // bundle monthly prices are "base infrastructure fee" before SLA multiplier and add-ons
+    bundles: [
+      { id:"s", name:"Small — 3 nodes + 10 TB included", nodes:3, includedTB:10, monthly: 2900 },
+      { id:"m", name:"Medium — 6 nodes + 20 TB included", nodes:6, includedTB:20, monthly: 5200 },
+      { id:"l", name:"Large — 12 nodes + 40 TB included", nodes:12, includedTB:40, monthly: 9800 }
+    ],
+    // per extra node per month before SLA multiplier
+    extraNodeMonthly: 650,
+
+    storageTiers: [
+      { id:"std", name:"Standard (HDD / capacity)", perTB: 45 },
+      { id:"perf", name:"Performance (SSD)", perTB: 85 },
+      { id:"ultra", name:"Ultra (NVMe)", perTB: 135 }
+    ],
+
+    // SLA is a multiplier on (bundle + extra nodes + storage overage)
+    sla: [
+      { id:"bh", name:"Business hours (Mon–Fri)", mult: 1.00 },
+      { id:"247", name:"24×7", mult: 1.18 },
+      { id:"p1", name:"24×7 + 15-min P1 response", mult: 1.30 }
+    ],
+
+    addons: [
+      { id:"backup", name:"Managed backups", desc:"Policies, monitoring, restore tests", monthly: 220 },
+      { id:"dr", name:"Disaster Recovery (DR) plan", desc:"Runbooks + quarterly failover drill", monthly: 380 },
+      { id:"k8s", name:"Managed Kubernetes", desc:"Cluster ops + upgrades", monthly: 450 },
+      { id:"sec", name:"Security hardening pack", desc:"Baseline hardening + CIS-like checks", monthly: 250 }
+    ]
+  };
+  // ===========================================================
+
+  // DOM refs
+  const elPackage = document.getElementById("package");
+  const elBundle = document.getElementById("bundle");
+  const elSla = document.getElementById("sla");
+  const elStorageTier = document.getElementById("storageTier");
+  const elStorageTB = document.getElementById("storageTB");
+  const elExtraNodes = document.getElementById("extraNodes");
+  const elAddons = document.getElementById("addons");
+
+  const symbol = PRICING.currency.symbol;
+  document.getElementById("currencyPill").textContent = `Currency: ${PRICING.currency.code} (${symbol})`;
+
+  function money(v) {
+    const n = Math.round((v + Number.EPSILON) * 100) / 100;
+    return `${symbol}${n.toLocaleString(undefined, {maximumFractionDigits: 0})}`;
+  }
+
+  // Populate dropdowns
+  function init() {
+    PRICING.packages.forEach(p => {
+      const o = document.createElement("option");
+      o.value = p.id; o.textContent = p.name;
+      elPackage.appendChild(o);
+    });
+    PRICING.bundles.forEach(b => {
+      const o = document.createElement("option");
+      o.value = b.id; o.textContent = `${b.name} — ${money(b.monthly)}/mo`;
+      elBundle.appendChild(o);
+    });
+    PRICING.sla.forEach(s => {
+      const o = document.createElement("option");
+      o.value = s.id; o.textContent = `${s.name} (×${s.mult.toFixed(2)})`;
+      elSla.appendChild(o);
+    });
+    PRICING.storageTiers.forEach(t => {
+      const o = document.createElement("option");
+      o.value = t.id; o.textContent = `${t.name} — ${money(t.perTB)}/TB/mo`;
+      elStorageTier.appendChild(o);
+    });
+
+    PRICING.addons.forEach(a => {
+      const div = document.createElement("div");
+      div.className = "addonItem";
+      div.innerHTML = `
+        <input type="checkbox" id="ad_${a.id}" data-id="${a.id}">
+        <div>
+          <div><strong>${a.name}</strong> — ${money(a.monthly)}/mo</div>
+          <small>${a.desc}</small>
+        </div>`;
+      elAddons.appendChild(div);
+    });
+
+    // defaults
+    elPackage.value = "co";
+    elBundle.value = "m";
+    elSla.value = "bh";
+    elStorageTier.value = "std";
+
+    recalc();
+  }
+
+  function getSelected(map, id) { return map.find(x => x.id === id); }
+
+  function recalc() {
+    const pkg = getSelected(PRICING.packages, elPackage.value);
+    const bundle = getSelected(PRICING.bundles, elBundle.value);
+    const sla = getSelected(PRICING.sla, elSla.value);
+    const tier = getSelected(PRICING.storageTiers, elStorageTier.value);
+
+    const extraNodes = Math.max(0, parseInt(elExtraNodes.value || "0", 10));
+    const storageTB = Math.max(0, parseFloat(elStorageTB.value || "0"));
+
+    const addonsChecked = Array.from(elAddons.querySelectorAll('input[type="checkbox"]:checked'))
+      .map(x => x.getAttribute("data-id"));
+
+    const addonsMonthly = addonsChecked.reduce((sum, id) => {
+      const a = getSelected(PRICING.addons, id);
+      return sum + (a ? a.monthly : 0);
+    }, 0);
+
+    const baseBundleMonthly = bundle.monthly * pkg.baseMonthly;
+    const nodesMonthly = extraNodes * PRICING.extraNodeMonthly;
+
+    const overTB = Math.max(0, storageTB - bundle.includedTB);
+    const storageMonthly = overTB * tier.perTB;
+
+    const scalableMonthly = baseBundleMonthly + nodesMonthly + storageMonthly;
+    const monthlyTotal = (scalableMonthly * sla.mult) + addonsMonthly;
+    const onboarding = pkg.onboarding;
+
+    // render
+    document.getElementById("monthlyTotal").textContent = `${money(monthlyTotal)} / month`;
+    document.getElementById("onboardingFee").textContent = money(onboarding);
+    document.getElementById("baseBundle").textContent = money(baseBundleMonthly);
+    document.getElementById("nodesFee").textContent = money(nodesMonthly);
+    document.getElementById("storageFee").textContent = money(storageMonthly);
+    document.getElementById("slaMult").textContent = `×${sla.mult.toFixed(2)}`;
+    document.getElementById("addonsFee").textContent = money(addonsMonthly);
+
+    // hint
+    const totalNodes = bundle.nodes + extraNodes;
+    document.getElementById("monthlyHint").textContent =
+      `Includes ${bundle.nodes} base nodes + ${bundle.includedTB} TB. Your config: ${totalNodes} nodes, ${storageTB} TB, ${tier.name}.`;
+  }
+
+  // events
+  [elPackage, elBundle, elSla, elStorageTier].forEach(el => el.addEventListener("change", recalc));
+  [elStorageTB, elExtraNodes].forEach(el => el.addEventListener("input", recalc));
+  elAddons.addEventListener("change", recalc);
+
+  // copy summary
+  document.getElementById("copyQuote").addEventListener("click", async () => {
+    const pkg = getSelected(PRICING.packages, elPackage.value);
+    const bundle = getSelected(PRICING.bundles, elBundle.value);
+    const sla = getSelected(PRICING.sla, elSla.value);
+    const tier = getSelected(PRICING.storageTiers, elStorageTier.value);
+    const extraNodes = Math.max(0, parseInt(elExtraNodes.value || "0", 10));
+    const storageTB = Math.max(0, parseFloat(elStorageTB.value || "0"));
+
+    const addonsChecked = Array.from(elAddons.querySelectorAll('input[type="checkbox"]:checked'))
+      .map(x => x.getAttribute("data-id"));
+
+    const addonsNames = addonsChecked.map(id => getSelected(PRICING.addons, id)?.name).filter(Boolean);
+
+    const text =
+`Private Cloud Quote
+- Package: ${pkg.name}
+- Bundle: ${bundle.name}
+- Extra nodes: ${extraNodes}
+- Storage: ${storageTB} TB (${tier.name})
+- SLA: ${sla.name} (x${sla.mult.toFixed(2)})
+- Add-ons: ${addonsNames.length ? addonsNames.join(", ") : "None"}
+
+Estimated:
+- One-time onboarding: ${money(pkg.onboarding)}
+- Monthly total: ${document.getElementById("monthlyTotal").textContent}
+`;
+
+    try {
+      await navigator.clipboard.writeText(text);
+      document.getElementById("copied").textContent = "Copied ✅";
+      setTimeout(()=>document.getElementById("copied").textContent="", 1600);
+    } catch (e) {
+      document.getElementById("copied").textContent = "Could not copy (browser blocked clipboard).";
+    }
+  });
+
+  init();
+</script>
+</body>
+</html>
